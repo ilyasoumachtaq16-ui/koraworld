@@ -46,3 +46,8 @@ npm start
 - Add cache and request scheduling to stay within API quotas.
 - Add real match details, team pages, league pages and localized routes.
 - Add privacy, terms, cookie notice and contact pages before advertising approval.
+
+
+## Phase 2: API-Football integration
+
+Set `API_FOOTBALL_KEY` in your hosting provider's server-side environment variables. The key is only read by `app/api/fixtures/route.ts` and is never exposed to browser code. The fixtures endpoint requests today's fixtures and caches the provider response for five minutes. The free API plan has request limits; do not lower the cache interval without checking your plan.

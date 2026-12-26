@@ -1,8 +1,37 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { Bell, ChevronDown, ChevronRight, Globe2, Menu, Search, Star, Trophy } from 'lucide-react';
 import MatchCard from '@/components/MatchCard';
-import { leagues, matches, table } from '@/lib/data';
+import { leagues, matches as demoMatches, table } from '@/lib/data';
 
 export default function Home() {
+  const [matches, setMatches] = useState(demoMatches);
+  const [dataState, setDataState] = useState<'loading' | 'live' | 'demo' | 'empty'>('loading');
+
+  useEffect(() => {
+    let active = true;
+    const loadFixtures = async () => {
+      try {
+        const response = await fetch('/api/fixtures', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Fixtures unavailable');
+        const payload = await response.json();
+        if (!active) return;
+        if (Array.isArray(payload.matches) && payload.matches.length > 0) {
+          setMatches(payload.matches);
+          setDataState('live');
+        } else {
+          setDataState('empty');
+        }
+      } catch {
+        if (active) setDataState('demo');
+      }
+    };
+    loadFixtures();
+    const timer = window.setInterval(loadFixtures, 300000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
   const live = matches.filter(m => m.status === 'LIVE');
   const upcoming = matches.filter(m => m.status === 'UPCOMING');
   const results = matches.filter(m => m.status === 'FT');
@@ -15,6 +44,8 @@ export default function Home() {
     </div></header>
 
     <section className="hero" id="top"><div className="container hero-inner"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR GLOBAL FOOTBALL HUB</div><h1>Football lives<br/><em>here.</em></h1><p>Live scores, fixtures and match insights from leagues around the world. Every moment, all in one place.</p><div className="hero-actions"><a className="primary-button" href="#matches">Explore live scores <ChevronRight size={17}/></a><a className="text-button" href="#leagues">Browse competitions</a></div><div className="hero-trust"><span><i/> Live match centre</span><span><i/> Global competitions</span><span><i/> Fast updates</span></div></div><div className="hero-visual"><div className="visual-orbit orbit-one"/><div className="visual-orbit orbit-two"/><div className="hero-ball">⚽</div><div className="floating-score score-one"><span className="mini-live">● LIVE</span><b>ARS <strong>2 — 1</strong> CHE</b><small>67' · Premier League</small></div><div className="floating-score score-two"><span className="mini-upcoming">UP NEXT</span><b>RMA <strong>20:00</strong> SEV</b><small>La Liga · Today</small></div><div className="visual-caption"><Trophy size={15}/> FOLLOW THE GAME, YOUR WAY</div></div></div></section>
+
+    <section className="container" style={{paddingTop: 12}}><div role="status" style={{fontSize: 13, color: dataState === 'live' ? '#16834a' : '#64748b'}}>{dataState === 'loading' ? 'Connecting to live football data…' : dataState === 'live' ? '● Fixtures powered by API-Football · refreshed every 5 minutes' : dataState === 'empty' ? 'No fixtures returned for today. Check upcoming match dates.' : 'Live data is temporarily unavailable. Showing preview data.'}</div></section>
 
     <section className="container quick-stats"><div><span className="stat-icon blue">◉</span><span><b>Live match centre</b><small>Follow the action</small></span></div><div><span className="stat-icon violet">▤</span><span><b>Global competitions</b><small>Top leagues worldwide</small></span></div><div><span className="stat-icon green">↗</span><span><b>Match statistics</b><small>More than just scores</small></span></div><div><span className="stat-icon orange">☆</span><span><b>Your favourites</b><small>Teams you care about</small></span></div></section>
 
@@ -33,6 +64,6 @@ export default function Home() {
     </aside></section>
 
     <section className="news-band" id="news"><div className="container news-inner"><div><div className="eyebrow small-eyebrow">MORE THAN THE SCORE</div><h2>The beautiful game,<br/>beyond 90 minutes.</h2><p>Stories, team updates and match insights — coming soon to KoraWorld.</p></div><div className="news-placeholder"><span>KW</span><div><b>Football, connected.</b><small>News and editorial coverage will be added in a future release.</small></div></div></div></section>
-    <footer className="footer"><div className="container footer-main"><a className="brand footer-brand" href="#top"><span className="brand-icon">K</span><span>Kora<span>World</span><small>EVERY MATCH. EVERY MOMENT.</small></span></a><p>Your global home for football scores, fixtures and statistics.</p><div className="footer-links"><a href="#matches">Scores</a><a href="#fixtures">Fixtures</a><a href="#leagues">Leagues</a><a href="#table">Standings</a><a href="#news">News</a></div></div><div className="container footer-bottom"><span>© 2026 KoraWorld. All rights reserved.</span><span>Scores and fixtures shown are demo data for preview.</span></div></footer>
+    <footer className="footer"><div className="container footer-main"><a className="brand footer-brand" href="#top"><span className="brand-icon">K</span><span>Kora<span>World</span><small>EVERY MATCH. EVERY MOMENT.</small></span></a><p>Your global home for football scores, fixtures and statistics.</p><div className="footer-links"><a href="#matches">Scores</a><a href="#fixtures">Fixtures</a><a href="#leagues">Leagues</a><a href="#table">Standings</a><a href="#news">News</a></div></div><div className="container footer-bottom"><span>© 2026 KoraWorld. All rights reserved.</span><span>Football data availability depends on the connected data provider.</span></div></footer>
   </main>;
 }
